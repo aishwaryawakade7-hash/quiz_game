@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ultimate CS Quiz — Single File</title>
+
+<!-- Styles -->
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#0ea5e9;
+    --card:#0b1220; --accent:#06b6d4;
+    --green:#16a34a; --red:#ef4444;
+    --glass: rgba(255,255,255,0.04);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Poppins',sans-serif;
+    background: linear-gradient(135deg,var(--bg1),#071029 60%);
+    color:#e6eef8; -webkit-font-smoothing:antialiased;
+    display:flex;align-items:center;justify-content:center;padding:18px;
+  }
+
+  .app{
+    width:100%;max-width:1000px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.04));
+    border-radius:14px;padding:18px;box-shadow:0 10px 40px rgba(2,6,23,0.7);
+  }
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(90deg,var(--accent),#0077b6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#012;}
+  h1{font-size:18px;margin:0}
+  p.sub{margin:0;color:#a9d6f5;font-size:13px}
+
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:16px;margin-top:14px}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  /* Left card: quiz */
+  .card{background:var(--card);padding:18px;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+  .toprow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .meta{display:flex;gap:8px;align-items:center}
+  .pill{background:var(--glass);padding:6px 10px;border-radius:999px;font-weight:600;color:#bfe9ff}
+
+  .question{
+    margin-top:12px;font-size:20px;font-weight:700;line-height:1.3;
+    min-height:56px;
+  }
+
+  /* Options grid 2x2 */
+  .options{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;
+  }
+  @media(max-width:520px){ .options{grid-template-columns:1fr} }
+
+  .option{
+    background:#f6f7fb; color:#001; padding:14px;border-radius:10px;
+    cursor:pointer;border:3px solid transparent;font-weight:600; text-align:left;
+    transition:transform .14s, box-shadow .14s, border-color .14s, background .14s;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.25);
+  }
+  .option:hover{ transform:translateY(-4px) }
+
+  .option.correct{
+    background: linear-gradient(90deg,var(--green), #0ea365);
+    color:white; border-color: rgba(0,0,0,0.08);
+    box-shadow: 0 10px 30px rgba(22,163,74,0.12);
+  }
+  .option.wrong{
+    background: linear-gradient(90deg,var(--red), #ff6b6b);
+    color:white; border-color: rgba(0,0,0,0.08);
+    box-shadow: 0 10px 30px rgba(239,68,68,0.12);
+  }
+
+  .controls{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:18px}
+  .btn{background:linear-gradient(90deg,var(--accent),#0077b6);color:#001;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#bfe9ff}
+  .btn:active{transform:translateY(2px)}
+
+  /* Right panel */
+  .panel .card{position:sticky;top:18px}
+  .small{font-size:13px;color:#9fcff6}
+
+  .timer{font-size:22px;font-weight:800;color:#ffef87}
+
+  /* Leaderboard */
+  table{width:100%;border-collapse:collapse;margin-top:12px;color:#001;background:white;border-radius:8px;overflow:hidden}
+  th,td{padding:10px;text-align:left;font-weight:600}
+  thead{background:#f0f7fb;color:#013543}
+
+  /* Certificate */
+  .certificate{
+    display:none;background:white;color:#002;padding:24px;border-radius:10px;margin-top:12px;
+    border:6px solid gold;font-family:Georgia,serif;text-align:center;
+  }
+  .certificate h2{margin:6px 0;font-size:28px;color:#8a5a00}
+  .certificate p{margin:6px 0;font-size:18px;color:#0b3b57}
+
+  /* Animations */
+  .fadeIn{animation:fadeIn .45s ease both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .pop{animation:pop 0.5s ease both}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}50%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+
+  /* mobile responsivity tweaks */
+  @media(max-width:480px){
+    .app{padding:12px}
+    .logo{width:44px;height:44px}
+    h1{font-size:16px}
+  }
+</style>
+
+<!-- confetti -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+<div class="app fadeIn" role="application">
+  <header>
+    <div class="brand">
+      <div class="logo">CS</div>
+      <div>
+        <h1>Ultimate CS Quiz</h1>
+        <p class="sub">Interactive, shareable & mobile-friendly — 10 CS questions</p>
+      </div>
+    </div>
+    <div>
+      <button class="btn ghost" id="downloadBtn" title="Download quiz file">Download HTML</button>
+      <button class="btn" id="shareBtn" title="Share">Share</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT -->
+    <main>
+      <div class="card">
+        <!-- login / level -->
+        <div id="loginArea" class="fadeIn">
+          <div style="display:flex;gap:10px;align-items:center">
+            <input id="nameInput" placeholder="Enter your name" style="flex:1;padding:10px;border-radius:10px;border:none" />
+            <select id="levelSelect" style="padding:10px;border-radius:10px;background:transparent;color:#e6eef8;border:1px solid rgba(255,255,255,0.04)">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+            <button class="btn" id="startBtn">Start</button>
+          </div>
+          <p class="small" style="margin-top:10px">Each question: <strong id="perQTime">30</strong>s — Correct: <strong>2 marks</strong></p>
+        </div>
+
+        <!-- quiz area -->
+        <div id="quizArea" style="display:none">
+          <div class="toprow">
+            <div class="meta">
+              <div class="pill" id="playerPill">Player: -</div>
+              <div class="pill" id="levelPill">Level: -</div>
+            </div>
+            <div class="timer" id="timerDisplay">30s</div>
+          </div>
+
+          <div class="question fadeIn" id="questionText">Question text</div>
+
+          <div class="options" id="optionsGrid" aria-live="polite"></div>
+
+          <div class="controls">
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost" id="prevBtn">Prev</button>
+              <button class="btn ghost" id="nextBtn">Next</button>
+              <button class="btn ghost" id="skipBtn">Skip</button>
+            </div>
+            <div>
+              <button class="btn" id="finishBtn">Finish</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- result & certificate -->
+        <div id="resultArea" style="display:none;margin-top:12px" class="fadeIn">
+          <div class="card">
+            <h3 id="resultHeadline">Well done!</h3>
+            <p class="small">Share your achievement or download certificate</p>
+            <div class="certificate" id="certificateBox" aria-hidden="true">
+              <h2>Certificate of Achievement</h2>
+              <p>This is to certify that</p>
+              <h3 id="certName" style="font-size:28px"></h3>
+              <p>has successfully completed the Computer Science Quiz.</p>
+              <p>Issued on: <span id="certDate"></span></p>
+            </div>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn" id="saveScoreBtn">Save to Leaderboard</button>
+              <button class="btn ghost" id="downloadCertBtn">Download Certificate (PNG)</button>
+              <button class="btn ghost" id="copyShareBtn">Share Score</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: leaderboard & settings -->
+    <aside class="panel">
+      <div class="card">
+        <h3 style="margin-top:0">Controls & Leaderboard</h3>
+        <p class="small">Adjust timer per question:</p>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn ghost" data-time="30">30s</button>
+          <button class="btn ghost" data-time="45">45s</button>
+          <button class="btn ghost" data-time="60">60s</button>
+        </div>
+
+        <h4 style="margin-top:14px">Leaderboard</h4>
+        <div style="max-height:300px;overflow:auto;margin-top:6px">
+          <table id="leaderboardTable" aria-live="polite">
+            <thead><tr><th>Name</th><th>Score</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn" id="clearLbBtn">Clear</button>
+          <button class="btn ghost" id="exportBtn">Export CSV</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- audio -->
+<audio id="sndCorrect" preload="auto">
+  <source src="https://assets.mixkit.co/sfx/preview/mixkit-positive-interface-beep-601.wav" type="audio/wav">
+</audio>
+<audio id="sndWrong" preload="auto">
+  <source src="https://assets.mixkit.co/sfx/preview/mixkit-fast-failure-funk-2875.wav" type="audio/wav">
+</audio>
+<audio id="sndClick" preload="auto">
+  <source src="https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.wav" type="audio/wav">
+</audio>
+
+<!-- external libs for download image generation -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<!-- logic -->
+<script>
+/* ------------ Data: 3 difficulty levels (10 questions each) ------------- */
+const QUESTION_SETS = {
+  easy: [
+    {q:"What does CPU stand for?", opts:["Central Processing Unit","Central Program Unit","Computer Personal Unit","Control Processing Utility"], a:0},
+    {q:"Which language is used for styling web pages?", opts:["HTML","CSS","Python","C++"], a:1},
+    {q:"1 byte equals how many bits?", opts:["2","4","8","16"], a:2},
+    {q:"Which is a database?", opts:["MySQL","HTML","CSS","PNG"], a:0},
+    {q:"Which is an input device?", opts:["Monitor","Keyboard","Printer","Speaker"], a:1},
+    {q:"Which is not an OS?", opts:["Windows","Linux","HTML","macOS"], a:2},
+    {q:"HTML stands for?", opts:["Hyper Text Markup Language","High Text Making Language","Hyper Transfer Markup","None"], a:0},
+    {q:"Which is used to style a page?", opts:["C++","CSS","SQL","Java"], a:1},
+    {q:"LAN stands for?", opts:["Large Area Network","Local Area Network","Light Area Network","Linked Access Node"], a:1},
+    {q:"Which is used for DB queries?", opts:["SQL","CSS","HTML","C"], a:0},
+  ],
+  medium: [
+    {q:"Which data structure uses FIFO?", opts:["Stack","Queue","Tree","Graph"], a:1},
+    {q:"Which protocol loads webpages?", opts:["FTP","SMTP","HTTP","SSH"], a:2},
+    {q:"Which is a programming language?", opts:["HTML","CSS","Python","HTTP"], a:2},
+    {q:"What is the main memory called?", opts:["GPU","ROM","RAM","SSD"], a:2},
+    {q:"Which symbol begins a single-line comment in C++?", opts:["//","/*","#","--"], a:0},
+    {q:"Which is not a NoSQL DB?", opts:["MongoDB","Cassandra","MySQL","Redis"], a:2},
+    {q:"Which sorting algo is average O(n log n)?", opts:["Bubble Sort","Quick Sort","Insertion Sort","Selection Sort"], a:1},
+    {q:"Which HTTP method is for data retrieval?", opts:["GET","POST","PUT","DELETE"], a:0},
+    {q:"Which is a backend runtime?", opts:["Node.js","React","Angular","Vue"], a:0},
+    {q:"Which is used to manage versions?", opts:["Git","Gulp","Webpack","Jenkins"], a:0},
+  ],
+  hard: [
+    {q:"Which is a stable sort?", opts:["QuickSort","MergeSort","HeapSort","SelectionSort"], a:1},
+    {q:"What is time complexity of binary search?", opts:["O(n)","O(log n)","O(n log n)","O(1)"], a:1},
+    {q:"Which normal form removes repeating groups?", opts:["1NF","2NF","3NF","BCNF"], a:0},
+    {q:"Which is used for container orchestration?", opts:["Docker","Kubernetes","Jenkins","Ansible"], a:1},
+    {q:"Which is a symmetric encryption?", opts:["RSA","AES","ECC","DSA"], a:1},
+    {q:"Which layer does IP belong to?", opts:["Application","Transport","Network","Data Link"], a:2},
+    {q:"RAID 1 provides?", opts:["Striping","Mirroring","Parity","Caching"], a:1},
+    {q:"In OS, paging avoids?", opts:["Fragmentation","Thrashing","Segmentation Faults","Deadlock"], a:0},
+    {q:"Which is event-driven framework?", opts:["Django","Laravel","Node.js","Flask"], a:2},
+    {q:"ACID stands for atomicity, consistency, isolation, and ... ?", opts:["Durability","Distribution","Documentation","Data"], a:0},
+  ]
+};
+
+/* --------------- State ---------------- */
+let state = {
+  player: null,
+  level: 'medium',
+  timePerQ: 30,
+  questions: [],
+  index: 0,
+  score: 0,
+  answers: [], // store chosen index or null
+  running: false,
+  timerId: null
+};
+
+/* --------- DOM references ----------- */
+const startBtn = document.getElementById('startBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const shareBtn = document.getElementById('shareBtn');
+const nameInput = document.getElementById('nameInput');
+const levelSelect = document.getElementById('levelSelect');
+const perQTimeLabel = document.getElementById('perQTime');
+const playerPill = document.getElementById('playerPill');
+const levelPill = document.getElementById('levelPill');
+const timerDisplay = document.getElementById('timerDisplay');
+const questionText = document.getElementById('questionText');
+const optionsGrid = document.getElementById('optionsGrid');
+const quizArea = document.getElementById('quizArea');
+const loginArea = document.getElementById('loginArea');
+const resultArea = document.getElementById('resultArea');
+const certificateBox = document.getElementById('certificateBox');
+const certName = document.getElementById('certName');
+const certDate = document.getElementById('certDate');
+const sndCorrect = document.getElementById('sndCorrect');
+const sndWrong = document.getElementById('sndWrong');
+const sndClick = document.getElementById('sndClick');
+const leaderboardTableBody = document.querySelector('#leaderboardTable tbody');
+const timeButtons = document.querySelectorAll('[data-time]');
+
+/* ---------- Helpers ---------- */
+function shuffleArray(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+function saveLeaderboard(data){ localStorage.setItem('cs_quiz_lb', JSON.stringify(data)); }
+function loadLeaderboard(){ return JSON.parse(localStorage.getItem('cs_quiz_lb')||'[]'); }
+
+/* --------- UI wiring ---------- */
+timeButtons.forEach(btn=>{
+  btn.addEventListener('click', ()=> {
+    state.timePerQ = Number(btn.dataset.time);
+    perQTimeLabel.innerText = state.timePerQ;
+  });
+});
+
+document.getElementById('clearLbBtn').addEventListener('click', ()=>{
+  if(!confirm('Clear leaderboard?')) return;
+  localStorage.removeItem('cs_quiz_lb'); refreshLeaderboard();
+});
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const rows = loadLeaderboard();
+  let csv = 'Name,Score,Date\\n';
+  rows.forEach(r=> csv += `${r.name},${r.score},${r.date}\\n`);
+  const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='leaderboard.csv'; a.click(); URL.revokeObjectURL(url);
+});
+
+document.getElementById('prevBtn').addEventListener('click', ()=>{ if(state.index>0){ state.index--; renderQuestion(); }});
+document.getElementById('nextBtn').addEventListener('click', ()=>{ if(state.index < state.questions.length-1){ state.index++; renderQuestion(); }});
+document.getElementById('skipBtn').addEventListener('click', ()=>{ markAndNext(null); });
+document.getElementById('finishBtn').addEventListener('click', ()=>{ finishQuiz(true); });
+
+document.getElementById('saveScoreBtn').addEventListener('click', ()=>{ saveResultToLeaderboard(); });
+document.getElementById('downloadCertBtn').addEventListener('click', ()=>{ downloadCertificatePNG(); });
+document.getElementById('copyShareBtn').addEventListener('click', ()=>{ shareScore(); });
+
+downloadBtn.addEventListener('click', ()=>{ downloadSelf(); });
+shareBtn.addEventListener('click', ()=>{ shareInstructions(); });
+
+/* -------- Start quiz -------- */
+startBtn.addEventListener('click', ()=> {
+  state.player = nameInput.value.trim();
+  state.level = levelSelect.value;
+  if(!state.player){ alert('Enter your name'); nameInput.focus(); return; }
+  startQuiz();
+});
+
+function startQuiz(){
+  // prepare questions
+  const set = QUESTION_SETS[state.level] || QUESTION_SETS.medium;
+  state.questions = shuffleArray(JSON.parse(JSON.stringify(set))).slice(0,10);
+  state.index = 0; state.score = 0; state.answers = Array(state.questions.length).fill(null);
+  state.running = true;
+  // UI
+  playerPill.innerText = 'Player: ' + state.player;
+  levelPill.innerText = 'Level: ' + state.level;
+  perQTimeLabel.innerText = state.timePerQ;
+  loginArea.style.display='none';
+  quizArea.style.display='block';
+  resultArea.style.display='none';
+  renderQuestion();
+}
+
+/* -------- Render question -------- */
+function renderQuestion(){
+  clearInterval(state.timerId);
+  const q = state.questions[state.index];
+  questionText.innerText = q.q;
+  optionsGrid.innerHTML = '';
+  // build 2x2 grid of options
+  const opts = q.opts || q.opts; // fallback
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'option pop';
+    btn.id = 'opt-'+i;
+    btn.innerText = opt;
+    btn.setAttribute('role','button');
+    btn.onclick = ()=> selectOption(i);
+    optionsGrid.appendChild(btn);
+  });
+
+  // reset timer
+  startTimer();
+  // mark previously selected option visuals (if any)
+  const chosen = state.answers[state.index];
+  if(chosen !== null){
+    highlightChoice(chosen, state.questions[state.index].a);
+  }
+}
+
+/* ---------- Timer ---------- */
+function startTimer(){
+  state.timeLeft = state.timePerQ || 30;
+  updateTimerUI();
+  state.timerId = setInterval(()=>{
+    state.timeLeft--;
+    updateTimerUI();
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerId);
+      // auto mark null and go next
+      markAndNext(null);
+    }
+  },1000);
+}
+function updateTimerUI(){
+  timerDisplay.innerText = state.timeLeft + 's';
+}
+
+/* ---------- option selection handling ---------- */
+function selectOption(choiceIndex){
+  if(!state.running) return;
+  sndClick.play().catch(()=>{});
+  const q = state.questions[state.index];
+  // disable interactions until animation done
+  Array.from(document.querySelectorAll('.option')).forEach(o=> o.style.pointerEvents='none');
+
+  const correct = q.a;
+  state.answers[state.index] = choiceIndex;
+  // highlight chosen / correct
+  if(choiceIndex === correct){
+    // correct
+    document.getElementById('opt-'+choiceIndex).classList.add('correct');
+    sndCorrect.play().catch(()=>{});
+    state.score += 2;
+    showMiniPopup('correct');
+  } else {
+    // wrong: mark chosen red, show correct green
+    document.getElementById('opt-'+choiceIndex).classList.add('wrong');
+    const elCorrect = document.getElementById('opt-'+correct);
+    if(elCorrect) elCorrect.classList.add('correct');
+    sndWrong.play().catch(()=>{});
+    showMiniPopup('wrong', q.opts[correct]);
+  }
+
+  // after short delay, next question (or finish)
+  setTimeout(()=> {
+    if(state.index < state.questions.length-1){
+      state.index++;
+      renderQuestion();
+    } else {
+      finishQuiz(false);
+    }
+  }, 1200);
+}
+
+/* when user skips or timeouts */
+function markAndNext(selected){
+  // if selected is null, show correct green briefly
+  const q = state.questions[state.index];
+  state.answers[state.index] = selected;
+  // reveal correct
+  const correct = q.a;
+  const elCorrect = document.getElementById('opt-'+correct);
+  if(elCorrect) elCorrect.classList.add('correct');
+  // play wrong sound if no answer
+  if(selected === null){ sndWrong.play().catch(()=>{}); showMiniPopup('wrong', q.opts[correct]); }
+  // next
+  setTimeout(()=>{
+    if(state.index < state.questions.length-1){
+      state.index++; renderQuestion();
+    } else { finishQuiz(true); }
+  },900);
+}
+
+/* mini popup center */
+function showMiniPopup(type, correctText=''){
+  const d = document.getElementById(type==='correct' ? 'sndCorrect' : 'sndWrong'); // audio already played
+  // build center popup element
+  const id = (type==='correct'? 'correctPopup' : 'wrongPopup');
+  const pop = document.getElementById(id);
+  if(type==='wrong' && correctText) pop.innerText = 'Wrong — Correct: ' + correctText;
+  else pop.innerText = type==='correct' ? 'Correct!' : 'Wrong!';
+  pop.style.display='block';
+  pop.classList.add('pop');
+  setTimeout(()=>{ pop.style.display='none'; pop.classList.remove('pop'); }, 1200);
+}
+
+/* ---------- finish quiz ---------- */
+function finishQuiz(saveIfAny){
+  clearInterval(state.timerId);
+  state.running = false;
+  quizArea.style.display='none';
+  resultArea.style.display='block';
+  // confetti
+  confetti({ particleCount: 160, spread: 100, origin: { y: 0.6 }});
+  // fill certificate
+  certName.innerText = state.player;
+  certDate.innerText = (new Date()).toLocaleDateString();
+  // show leaderboard updated if requested
+  if(saveIfAny){
+    saveResultToLeaderboard();
+  }
+}
+
+/* ---------- leaderboard ---------- */
+function saveResultToLeaderboard(){
+  const data = loadLeaderboard();
+  data.push({name: state.player, score: state.score, date: (new Date()).toLocaleDateString()});
+  data.sort((a,b)=> b.score - a.score);
+  saveLeaderboard(data.slice(0,50));
+  refreshLeaderboard();
+  alert('Saved to leaderboard');
+}
+function refreshLeaderboard(){
+  const rows = loadLeaderboard();
+  leaderboardTableBody.innerHTML = '';
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.innerText = r.name;
+    const td2 = document.createElement('td'); td2.innerText = r.score;
+    tr.appendChild(td1); tr.appendChild(td2);
+    leaderboardTableBody.appendChild(tr);
+  });
+}
+
+/* ---------- share / download functionality ---------- */
+function downloadSelf(){
+  // create the raw HTML of this page for user to download
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob([html], {type: 'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'quiz.html'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+function shareInstructions(){
+  // try navigator.share
+  const text = `${state.player || 'Play this'} — try the CS Quiz! Download the HTML and open in browser.`;
+  if(navigator.share){ navigator.share({title:'CS Quiz', text}).catch(()=>{}); }
+  else {
+    // fallback: prepare a downloadable blob + instructions
+    alert('Use "Download HTML" to get the file and share it (upload to Google Drive, Dropbox, or GitHub Pages).');
+  }
+}
+
+/* --------- download certificate PNG using html2canvas ----- */
+function downloadCertificatePNG(){
+  const cert = document.getElementById('certificateBox');
+  // temporarily ensure visible for capture
+  cert.style.display = 'block';
+  html2canvas(cert, {scale:2}).then(canvas=>{
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a'); a.href = url; a.download = `${state.player||'certificate'}.png`; a.click();
+  }).catch(err=>{ alert('Failed to generate image'); console.error(err); });
+}
+
+/* ---------- share score via wa / copy ---------- */
+function shareScore(){
+  const txt = `${state.player} scored ${state.score} in CS Quiz! Try it: download the HTML and open in browser.`;
+  if(navigator.share){ navigator.share({title:'CS Quiz', text:txt}).catch(()=>{}); }
+  else {
+    // copy to clipboard fallback
+    navigator.clipboard?.writeText(txt).then(()=> alert('Score copied to clipboard — paste to share!'), ()=> alert('Copy failed — please share manually.'));
+  }
+}
+
+/* ----------------- init ------------------ */
+refreshLeaderboard();
+
+/* set default per Q time UI */
+perQTimeLabel.innerText = state.timePerQ;
+
+/* expose for debugging (optional) */
+window._quizState = state;
+
+</script>
+</body>
+</html>
